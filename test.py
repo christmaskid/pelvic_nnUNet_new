@@ -13,6 +13,8 @@ from skimage.morphology import skeletonize_3d
 from pathlib import Path
 from my_skeletonize import skeletonize_to_voxels
 
+import argparse
+
 def compute_dice(gt, pred, smooth = 1e-6):
     intersection = np.sum(gt * pred)
     return (2. * intersection + smooth) / (np.sum(gt) + np.sum(pred) + smooth)
@@ -34,15 +36,17 @@ DEBUG = False # True #
 DEFAULT_SEGMENTATION_ROOT ="/data/b09401064/nnUNet_dataset/nnUNet_segmentations"
 DEFAULT_TEST_IDS_PATH = "/home/b09401064/pelvic_CTA/nnUNet_code/csv/test.csv"
 
-if __name__=="__main__":    
-    assert len(sys.argv)>1, "Please provide dataset name as argument."
-    test_dir = sys.argv[1]
-    n_pick_components = eval(sys.argv[2]) if len(sys.argv)>2 else 2
-    ground_truth_mode = sys.argv[3] if len(sys.argv)>3 else "IPA"
-    test_mode = sys.argv[4] if len(sys.argv)>4 else "test"
-    csv_name = sys.argv[5] if len(sys.argv)>5 else f"test_km_keep-{n_pick_components}_{ground_truth_mode}.csv"
+    
+def main(args):  
+    # assert len(sys.argv)>1, "Please provide dataset name as argument."
+    test_dir = args.test_dir #sys.argv[1]
+    n_pick_components = args.n_pick_components # eval(sys.argv[2]) if len(sys.argv)>2 else 2
+    ground_truth_mode = args.ground_truth_mode # sys.argv[3] if len(sys.argv)>3 else "IPA"
+    # test_mode = sys.argv[4] if len(sys.argv)>4 else "test"
+    csv_name = args.csv_name if args.csv_name else f"test_km_keep-{n_pick_components}_{ground_truth_mode}.csv" 
+               # sys.argv[5] if len(sys.argv)>5 else f"test_km_keep-{n_pick_components}_{ground_truth_mode}.csv"
 
-    assigned_test_ids_path = sys.argv[6] if len(sys.argv)>6 else DEFAULT_TEST_IDS_PATH
+    assigned_test_ids_path = DEFAULT_TEST_IDS_PATH # sys.argv[6] if len(sys.argv)>6 else 
     df = pd.read_csv(assigned_test_ids_path)
     assigned_test_ids = df['RENAMED_ID'].tolist()
     assigned_test_ids = [str(x).zfill(4) for x in assigned_test_ids]
@@ -54,6 +58,8 @@ if __name__=="__main__":
     all_gts_dir = f"{DEFAULT_RAW_ROOT}/Dataset001_Pelvic/labelsTs"
     all_gts = sorted([os.path.join(all_gts_dir, f+".nii.gz") for f in assigned_test_ids if os.path.exists(os.path.join(all_gts_dir, f+".nii.gz"))])
     IPA_gts_dir = f"{DEFAULT_RAW_ROOT}/Dataset007_IPA/labelsTs"
+    if args.update_ground_truth:
+        IPA_gts_dir += "_editted"
     IPA_gts = sorted([os.path.join(IPA_gts_dir, f+".nii.gz") for f in assigned_test_ids if os.path.exists(os.path.join(IPA_gts_dir, f+".nii.gz"))])
 
     gts_list, class_names_list = [], []
@@ -188,3 +194,20 @@ if __name__=="__main__":
                 fig.write_html(os.path.join(test_dir, f"visualization_{fn}_{class_name}.html"))
                 print(f"Saved visualization for {fn} - {class_name} at {os.path.join(test_dir, f'visualization_{fn}_{class_name}.html')}", flush=True)
                 break
+
+
+if __name__=="__main__":  
+    parser = argparse.ArgumentParser(description='Compute stats for pelvic CTA predictions')
+    parser.add_argument('--test_dir', help='Directory containing prediction files')
+    parser.add_argument('--n_pick_components', type=float, default=2, 
+                       help='Number of components to keep (default: 2)')
+    parser.add_argument('--ground_truth_mode', default='IPA', choices=['global', 'IPA'],
+                       help='Ground truth mode (default: IPA)')
+    parser.add_argument('--csv_name', default=None,
+                       help='Output CSV filename (default: auto-generated)')
+    parser.add_argument('--update_ground_truth', action='store_true',
+                       help='Update ground truth files (default: False)')
+    
+    args = parser.parse_args()
+    
+    main(args)

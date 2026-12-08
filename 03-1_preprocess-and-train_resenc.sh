@@ -1,14 +1,21 @@
-
+output_mode=" >"
+RESENC_SIZE="M" # "L"
 # list of datasets as "input_path|dataset_num|dataset_name"
 if [[ "$1" == "1" ]]; then
-    datasets=("1" "3" "7")
+    datasets=("1" "7")
+    RESENC_SIZE="L"
 elif [[ "$1" == "2" ]]; then
-    datasets=("5" "6") # later when we have the predictions from dataset 001 results for these datasets
+    datasets=("3" "5" "6") # later when we have the predictions from dataset 001 results for these datasets
+    # 1, 7 can use L; 3, 5, 6 can only use M due to memory limit
+elif [[ "$1" == "DEBUG" ]]; then
+    datasets=("7" "3" "5" "6") # all datasets
+elif [[ "$1" == "continue" ]]; then
+    datasets=("7" "3" "5" "6") # all datasets
+    output_mode=" --c >>"
 else
     exit 1
 fi
 
-RESENC_SIZE="L" # "M"
 LOGS=logs
 mkdir -p LOGS
 

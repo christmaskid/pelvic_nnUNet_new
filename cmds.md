@@ -16,3 +16,6 @@ nohup bash 04_test.sh 2 >> logs/04_test.log &
 
 ---
 nohup bash 03-1_preprocess-and-train_resenc.sh 1 > logs/03-1_preprocess-and-train_resenc.log &
+#Below we omit dataset 3,5,6 due to insufficient evidence of performance improvement
+
+nohup bash 04_test_
